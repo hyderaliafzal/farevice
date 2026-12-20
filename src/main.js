@@ -51,23 +51,47 @@ document.querySelectorAll('.filter').forEach((filterButton) => {
   });
 });
 
-document.querySelector('#planner-form').addEventListener('submit', (event) => {
+document.querySelector('#planner-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const inquiry = Object.fromEntries(new FormData(event.currentTarget));
-  const savedInquiries = JSON.parse(localStorage.getItem('farevice-inquiries') || '[]');
-  savedInquiries.push({ ...inquiry, submittedAt: new Date().toISOString() });
-  localStorage.setItem('farevice-inquiries', JSON.stringify(savedInquiries));
+  const form = event.currentTarget;
+  const inquiry = Object.fromEntries(new FormData(form));
   const name = inquiry.name.split(' ')[0];
-  dialog.close();
-  event.currentTarget.reset();
-  showToast(`Thanks, ${name}! Your trip ideas are saved. This preview is ready to connect to your email service.`);
+  const submitButton = form.querySelector('[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    const response = await fetch('/api/inquiries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(inquiry),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'We could not send your inquiry.');
+    dialog.close();
+    form.reset();
+    showToast(`Thanks, ${name}! Your trip request has been sent to the Farevice team.`);
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
-document.querySelector('#newsletter-form').addEventListener('submit', (event) => {
+document.querySelector('#newsletter-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  localStorage.setItem('farevice-newsletter-email', new FormData(event.currentTarget).entries().next().value?.[1] || '');
-  event.currentTarget.reset();
-  showToast('Email saved in this preview. Connect your newsletter service before launch.');
+  const form = event.currentTarget;
+  try {
+    const response = await fetch('/api/newsletter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'We could not subscribe you.');
+    form.reset();
+    showToast("You're on the list. Your next Farevice postcard is coming soon.");
+  } catch (error) {
+    showToast(error.message);
+  }
 });
 
 const today = new Date().toISOString().split('T')[0];

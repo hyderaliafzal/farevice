@@ -6,15 +6,34 @@ A polished, responsive launch website for a new bespoke travel business.
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-Create a production build with `npm run build`.
+The website runs on `http://localhost:3000` and the inquiry dashboard on `http://localhost:3000/admin`.
+
+Create a production build with `npm run build`, then launch it with `npm start`.
+
+## Required production environment
+
+- `SESSION_SECRET`: a long random secret
+- `ADMIN_EMAIL`: dashboard login email
+- `ADMIN_PASSWORD_HASH`: generate with `npm run hash-password`
+- `BREVO_API_KEY`: server-side Brevo API key
+- `BREVO_SENDER_EMAIL`: a sender verified in Brevo, such as `support@farevice.com`
+- `INQUIRY_NOTIFICATION_EMAIL`: the internal notification inbox
+- `SUPPORT_EMAIL`: the address used as Reply-To on customer responses
+- `APP_URL`: public site URL used in support notifications
+- `BREVO_NEWSLETTER_LIST_ID`: optional Brevo contact list ID
+
+Inquiries and subscriber emails are stored in `data/inquiries.json`. Mount `DATA_DIR` to persistent VM storage or configure a backup job. The data directory is excluded from Git.
+
+When a traveler submits an inquiry, it is saved and forwarded to support@farevice.com through Brevo. Admin replies are sent from the verified Brevo sender, with support@farevice.com as Reply-To, and saved in the inquiry history.
 
 ## Before launch
 
 1. Replace the working contact details, domain, and placeholder imagery with the business's approved details.
-2. Connect the trip-planning and newsletter forms to an email or CRM service. This preview saves submissions only in the visitor's browser.
+2. Add the production Brevo API key and verify the sender domain/address in Brevo.
 3. Add valid Privacy and Terms pages.
 4. Use real, licensed brand photography and confirm image rights.
 5. Add an analytics tool, domain, SSL, and production hosting.

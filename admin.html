@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#123f3c" />
+    <title>Farevice Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body>
+    <main class="login-screen" id="login-screen">
+      <section class="login-card">
+        <a class="admin-brand" href="/">farevice <span>admin</span></a>
+        <p class="eyebrow">Your travel desk</p>
+        <h1>Welcome back.</h1>
+        <p class="login-intro">Sign in to review trip inquiries and respond to travelers.</p>
+        <form id="login-form">
+          <label>Email address<input name="email" type="email" autocomplete="username" required /></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required /></label>
+          <button class="primary-button" type="submit">Sign in <span>↗</span></button>
+          <p class="form-message" id="login-message" role="alert"></p>
+        </form>
+      </section>
+    </main>
+
+    <div class="dashboard" id="dashboard" hidden>
+      <aside class="sidebar">
+        <a class="admin-brand" href="/">farevice <span>admin</span></a>
+        <nav>
+          <button class="nav-item active" data-status="all">All inquiries <span id="all-count">0</span></button>
+          <button class="nav-item" data-status="new">New <span id="new-count">0</span></button>
+          <button class="nav-item" data-status="open">Open <span id="open-count">0</span></button>
+          <button class="nav-item" data-status="answered">Answered <span id="answered-count">0</span></button>
+          <button class="nav-item" data-status="closed">Closed <span id="closed-count">0</span></button>
+        </nav>
+        <div class="admin-account"><span id="admin-email"></span><button id="logout-button">Sign out</button></div>
+      </aside>
+      <main class="dashboard-main">
+        <header class="dashboard-header">
+          <div><p class="eyebrow">Inbox</p><h1>Travel inquiries</h1></div>
+          <button class="secondary-button" id="refresh-button">Refresh ↻</button>
+        </header>
+        <section class="summary" id="summary"></section>
+        <section class="inquiry-workspace">
+          <div class="inquiry-list" id="inquiry-list"></div>
+          <article class="inquiry-detail" id="inquiry-detail">
+            <div class="empty-detail"><span>↗</span><h2>Select an inquiry</h2><p>Customer details and reply history will appear here.</p></div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="admin-toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>
