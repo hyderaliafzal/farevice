@@ -73,14 +73,15 @@ jobs:
       - name: Configure SSH
         env:
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          VM_SSH_KNOWN_HOSTS: ${{ secrets.VM_SSH_KNOWN_HOSTS }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
         run: |
           test -n "$VM_SSH_KEY" || { echo "VM_SSH_KEY is required"; exit 1; }
-          test -n "$VM_SSH_KNOWN_HOSTS" || { echo "VM_SSH_KNOWN_HOSTS is required"; exit 1; }
+          test -n "$VM_HOST" || { echo "VM_HOST is required"; exit 1; }
           install -m 0700 -d ~/.ssh
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/farevice_vm
           chmod 0600 ~/.ssh/farevice_vm
-          printf '%s\n' "$VM_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh-keyscan -p "$VM_SSH_PORT" -H "$VM_HOST" > ~/.ssh/known_hosts
           chmod 0600 ~/.ssh/known_hosts
 
       - name: Upload application

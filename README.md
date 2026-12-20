@@ -42,7 +42,6 @@ Create a GitHub `production` environment and add these secrets:
 | `VM_USER` | Yes | SSH deployment user passed to the provisioning script |
 | `VM_SSH_PORT` | No | SSH port; defaults to `22` |
 | `VM_SSH_KEY` | Yes | Private key for the deployment user |
-| `VM_SSH_KNOWN_HOSTS` | Yes | Output of `ssh-keyscan -p <port> <vm-host>` |
 | `BREVO_API_KEY` | Yes | Brevo transactional email and contacts API key |
 | `SESSION_SECRET` | Yes | Long random admin-session signing secret |
 | `ADMIN_PASSWORD_HASH` | Yes | Output from `npm run hash-password` |
