@@ -14,6 +14,22 @@ The website runs on `http://localhost:3000` and the inquiry dashboard on `http:/
 
 Create a production build with `npm run build`, then launch it with `npm start`.
 
+## Provision the VM
+
+From a cloned copy of the repository on the VM:
+
+```bash
+sudo bash scripts/provision-vm.sh YOUR_SSH_DEPLOY_USER
+```
+
+The script does not replace or modify configuration for other sites. It creates `/var/www/farevice`, persistent data at `/var/lib/farevice`, a dedicated `farevice` system service on port `3107`, and an Nginx host for `farevice.com` and `www.farevice.com`.
+
+Fill in `/var/www/farevice/.env` before starting the service. The GitHub Actions deployment workflow should deploy files to `/var/www/farevice`, run `npm ci && npm run build`, then restart `farevice`. After the host is deployed, run:
+
+```bash
+sudo certbot --nginx -d farevice.com -d www.farevice.com
+```
+
 ## Required production environment
 
 - `SESSION_SECRET`: a long random secret
