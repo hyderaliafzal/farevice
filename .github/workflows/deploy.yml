@@ -47,8 +47,10 @@ jobs:
             --exclude='dist' \
             --exclude='data' \
             --exclude='.env' \
-            -czf farevice.tar.gz \
+            --exclude='.env.*' \
+            -czf /tmp/farevice.tar.gz \
             .
+          mv /tmp/farevice.tar.gz farevice.tar.gz
 
       - name: Upload deployment package
         uses: actions/upload-artifact@v4
