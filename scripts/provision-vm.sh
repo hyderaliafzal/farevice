@@ -29,6 +29,11 @@ if ! command -v nginx >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v rsync >/dev/null 2>&1; then
+  apt-get update
+  apt-get install -y rsync
+fi
+
 if ! command -v node >/dev/null 2>&1 || [[ "$(node -p 'Number(process.versions.node.split(".")[0])')" -lt 20 ]]; then
   echo "Node.js 20 or newer is required." >&2
   exit 1
@@ -82,6 +87,16 @@ EOF
 
 install -m 0644 deploy/nginx/farevice.conf /etc/nginx/sites-available/farevice
 ln -sfn /etc/nginx/sites-available/farevice /etc/nginx/sites-enabled/farevice
+
+cat > "/etc/sudoers.d/${SERVICE_NAME}" <<EOF
+${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl restart ${SERVICE_NAME}
+${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl is-active ${SERVICE_NAME}
+${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl --quiet is-active ${SERVICE_NAME}
+${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/sbin/nginx -t
+${DEPLOY_USER} ALL=(root) NOPASSWD: /usr/bin/systemctl reload nginx
+EOF
+chmod 0440 "/etc/sudoers.d/${SERVICE_NAME}"
+visudo -cf "/etc/sudoers.d/${SERVICE_NAME}"
 
 if [[ ! -f "${APP_DIR}/.env" ]]; then
   cat > "${APP_DIR}/.env" <<EOF

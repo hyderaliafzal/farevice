@@ -1,0 +1,177 @@
+name: Build and deploy Farevice
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: farevice-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate configuration
+        run: |
+          bash -n scripts/provision-vm.sh
+          test -f .env.example
+
+      - name: Build website and admin dashboard
+        run: npm run build
+
+      - name: Package application
+        run: |
+          tar \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='node_modules' \
+            --exclude='dist' \
+            --exclude='data' \
+            --exclude='.env' \
+            -czf farevice.tar.gz \
+            .
+
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: farevice-app
+          path: farevice.tar.gz
+          retention-days: 1
+
+  deploy:
+    name: Deploy to VM
+    runs-on: ubuntu-latest
+    needs: build
+    environment: production
+    steps:
+      - name: Download deployment package
+        uses: actions/download-artifact@v4
+        with:
+          name: farevice-app
+
+      - name: Configure SSH
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_SSH_KNOWN_HOSTS: ${{ secrets.VM_SSH_KNOWN_HOSTS }}
+        run: |
+          test -n "$VM_SSH_KEY" || { echo "VM_SSH_KEY is required"; exit 1; }
+          test -n "$VM_SSH_KNOWN_HOSTS" || { echo "VM_SSH_KNOWN_HOSTS is required"; exit 1; }
+          install -m 0700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/farevice_vm
+          chmod 0600 ~/.ssh/farevice_vm
+          printf '%s\n' "$VM_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 0600 ~/.ssh/known_hosts
+
+      - name: Upload application
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ADMIN_PASSWORD_HASH: ${{ secrets.ADMIN_PASSWORD_HASH }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL || 'admin@farevice.com' }}
+          BREVO_NEWSLETTER_LIST_ID: ${{ secrets.BREVO_NEWSLETTER_LIST_ID }}
+        run: |
+          test -n "$VM_HOST" || { echo "VM_HOST is required"; exit 1; }
+          test -n "$VM_USER" || { echo "VM_USER is required"; exit 1; }
+          test -n "$BREVO_API_KEY" || { echo "BREVO_API_KEY is required"; exit 1; }
+          test -n "$SESSION_SECRET" || { echo "SESSION_SECRET is required"; exit 1; }
+          test -n "$ADMIN_PASSWORD_HASH" || { echo "ADMIN_PASSWORD_HASH is required"; exit 1; }
+          cat > production.env <<EOF
+          APP_URL=https://farevice.com
+          NODE_ENV=production
+          SESSION_SECRET=${SESSION_SECRET}
+          ADMIN_EMAIL=${ADMIN_EMAIL}
+          ADMIN_PASSWORD_HASH=${ADMIN_PASSWORD_HASH}
+          BREVO_API_KEY=${BREVO_API_KEY}
+          BREVO_SENDER_NAME=Farevice
+          BREVO_SENDER_EMAIL=support@farevice.com
+          SUPPORT_EMAIL=support@farevice.com
+          INQUIRY_NOTIFICATION_EMAIL=support@farevice.com
+          BREVO_NEWSLETTER_LIST_ID=${BREVO_NEWSLETTER_LIST_ID}
+          EOF
+          sed -i 's/^          //' production.env
+          chmod 0600 production.env
+          scp \
+            -P "$VM_SSH_PORT" \
+            -i ~/.ssh/farevice_vm \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            farevice.tar.gz production.env \
+            "$VM_USER@$VM_HOST:/tmp/"
+
+      - name: Deploy application and restart service
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+        run: |
+          ssh \
+            -p "$VM_SSH_PORT" \
+            -i ~/.ssh/farevice_vm \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$VM_USER@$VM_HOST" \
+            "GITHUB_SHA=$GITHUB_SHA bash -s" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          APP_DIR=/var/www/farevice
+          ARCHIVE="/tmp/farevice.tar.gz"
+          ENV_FILE="/tmp/production.env"
+          STAGING=$(mktemp -d "/tmp/farevice-${GITHUB_SHA}.XXXXXX")
+          trap 'rm -rf "$STAGING" "$ARCHIVE" "$ENV_FILE"' EXIT
+
+          tar -xzf "$ARCHIVE" -C "$STAGING"
+          rsync -a --delete \
+            --exclude='.env' \
+            --exclude='node_modules/' \
+            --exclude='data/' \
+            "$STAGING/" "$APP_DIR/"
+
+          cd "$APP_DIR"
+          npm ci
+          npm run build
+
+          install -m 0640 "$ENV_FILE" .env.deployment
+          chgrp farevice .env.deployment
+          mv .env.deployment .env
+
+          sudo -n systemctl restart farevice
+          sudo -n systemctl --quiet is-active farevice
+          sudo -n nginx -t
+          sudo -n systemctl reload nginx
+          REMOTE_SCRIPT
+
+      - name: Verify production health
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+        run: |
+          ssh \
+            -p "$VM_SSH_PORT" \
+            -i ~/.ssh/farevice_vm \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$VM_USER@$VM_HOST" \
+            "curl --fail --silent --show-error http://127.0.0.1:3107/api/health"

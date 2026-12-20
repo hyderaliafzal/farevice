@@ -30,6 +30,27 @@ Fill in `/var/www/farevice/.env` before starting the service. The GitHub Actions
 sudo certbot --nginx -d farevice.com -d www.farevice.com
 ```
 
+## GitHub Actions deployment
+
+The workflow in `.github/workflows/deploy.yml` builds on every push to `main` and deploys to the VM through SSH.
+
+Create a GitHub `production` environment and add these secrets:
+
+| Secret | Required | Purpose |
+| --- | --- | --- |
+| `VM_HOST` | Yes | VM public IP or hostname |
+| `VM_USER` | Yes | SSH deployment user passed to the provisioning script |
+| `VM_SSH_PORT` | No | SSH port; defaults to `22` |
+| `VM_SSH_KEY` | Yes | Private key for the deployment user |
+| `VM_SSH_KNOWN_HOSTS` | Yes | Output of `ssh-keyscan -p <port> <vm-host>` |
+| `BREVO_API_KEY` | Yes | Brevo transactional email and contacts API key |
+| `SESSION_SECRET` | Yes | Long random admin-session signing secret |
+| `ADMIN_PASSWORD_HASH` | Yes | Output from `npm run hash-password` |
+| `ADMIN_EMAIL` | No | Admin login; defaults to `admin@farevice.com` |
+| `BREVO_NEWSLETTER_LIST_ID` | No | Brevo contact list ID |
+
+The deploy user must have permission to restart `farevice` and reload Nginx without an interactive password. Rerun the provisioning script after repository updates to install that restricted sudoers policy.
+
 ## Required production environment
 
 - `SESSION_SECRET`: a long random secret
