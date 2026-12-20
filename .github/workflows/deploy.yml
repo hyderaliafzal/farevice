@@ -1,4 +1,4 @@
-name: Build and deploy Farevice
+name: Deploy Farevice
 
 on:
   push:
@@ -14,11 +14,13 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
+  deploy:
+    name: Build and deploy to VM
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     steps:
-      - name: Check out repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -27,154 +29,100 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Validate configuration
+      - name: Install dependencies and build
         run: |
-          bash -n scripts/provision-vm.sh
-          test -f .env.example
-
-      - name: Build website and admin dashboard
-        run: npm run build
-
-      - name: Package application
-        run: |
-          tar \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='node_modules' \
-            --exclude='dist' \
-            --exclude='data' \
-            --exclude='.env' \
-            --exclude='.env.*' \
-            -czf /tmp/farevice.tar.gz \
-            .
-          mv /tmp/farevice.tar.gz farevice.tar.gz
-
-      - name: Upload deployment package
-        uses: actions/upload-artifact@v4
-        with:
-          name: farevice-app
-          path: farevice.tar.gz
-          retention-days: 1
-
-  deploy:
-    name: Deploy to VM
-    runs-on: ubuntu-latest
-    needs: build
-    environment: production
-    steps:
-      - name: Download deployment package
-        uses: actions/download-artifact@v4
-        with:
-          name: farevice-app
-
-      - name: Configure SSH
-        env:
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
-        run: |
-          test -n "$VM_SSH_KEY" || { echo "VM_SSH_KEY is required"; exit 1; }
-          test -n "$VM_HOST" || { echo "VM_HOST is required"; exit 1; }
-          install -m 0700 -d ~/.ssh
-          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/farevice_vm
-          chmod 0600 ~/.ssh/farevice_vm
-          ssh-keyscan -p "$VM_SSH_PORT" -H "$VM_HOST" > ~/.ssh/known_hosts
-          chmod 0600 ~/.ssh/known_hosts
-
-      - name: Upload application
-        env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
-          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
-          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          ADMIN_PASSWORD_HASH: ${{ secrets.ADMIN_PASSWORD_HASH }}
-          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL || 'admin@farevice.com' }}
-          BREVO_NEWSLETTER_LIST_ID: ${{ secrets.BREVO_NEWSLETTER_LIST_ID }}
-        run: |
-          test -n "$VM_HOST" || { echo "VM_HOST is required"; exit 1; }
-          test -n "$VM_USER" || { echo "VM_USER is required"; exit 1; }
-          test -n "$BREVO_API_KEY" || { echo "BREVO_API_KEY is required"; exit 1; }
-          test -n "$SESSION_SECRET" || { echo "SESSION_SECRET is required"; exit 1; }
-          test -n "$ADMIN_PASSWORD_HASH" || { echo "ADMIN_PASSWORD_HASH is required"; exit 1; }
-          cat > production.env <<EOF
-          APP_URL=https://farevice.com
-          NODE_ENV=production
-          SESSION_SECRET=${SESSION_SECRET}
-          ADMIN_EMAIL=${ADMIN_EMAIL}
-          ADMIN_PASSWORD_HASH=${ADMIN_PASSWORD_HASH}
-          BREVO_API_KEY=${BREVO_API_KEY}
-          BREVO_SENDER_NAME=Farevice
-          BREVO_SENDER_EMAIL=support@farevice.com
-          SUPPORT_EMAIL=support@farevice.com
-          INQUIRY_NOTIFICATION_EMAIL=support@farevice.com
-          BREVO_NEWSLETTER_LIST_ID=${BREVO_NEWSLETTER_LIST_ID}
-          EOF
-          sed -i 's/^          //' production.env
-          chmod 0600 production.env
-          scp \
-            -P "$VM_SSH_PORT" \
-            -i ~/.ssh/farevice_vm \
-            -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes \
-            farevice.tar.gz production.env \
-            "$VM_USER@$VM_HOST:/tmp/"
-
-      - name: Deploy application and restart service
-        env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
-          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
-        run: |
-          ssh \
-            -p "$VM_SSH_PORT" \
-            -i ~/.ssh/farevice_vm \
-            -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes \
-            "$VM_USER@$VM_HOST" \
-            "GITHUB_SHA=$GITHUB_SHA bash -s" <<'REMOTE_SCRIPT'
-          set -euo pipefail
-
-          APP_DIR=/var/www/farevice
-          ARCHIVE="/tmp/farevice.tar.gz"
-          ENV_FILE="/tmp/production.env"
-          STAGING=$(mktemp -d "/tmp/farevice-${GITHUB_SHA}.XXXXXX")
-          trap 'rm -rf "$STAGING" "$ARCHIVE" "$ENV_FILE"' EXIT
-
-          tar -xzf "$ARCHIVE" -C "$STAGING"
-          rsync -a --delete \
-            --exclude='.env' \
-            --exclude='node_modules/' \
-            --exclude='data/' \
-            "$STAGING/" "$APP_DIR/"
-
-          cd "$APP_DIR"
           npm ci
           npm run build
 
-          install -m 0640 "$ENV_FILE" .env.deployment
-          chgrp farevice .env.deployment
-          mv .env.deployment .env
-
-          sudo -n systemctl restart farevice
-          sudo -n systemctl --quiet is-active farevice
-          sudo -n nginx -t
-          sudo -n systemctl reload nginx
-          REMOTE_SCRIPT
-
-      - name: Verify production health
+      - name: Configure SSH
         env:
           VM_HOST: ${{ secrets.VM_HOST }}
-          VM_USER: ${{ secrets.VM_USER }}
           VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/farevice_vm
+          chmod 600 ~/.ssh/farevice_vm
+          echo "VM_HOST=$VM_HOST" >> "$GITHUB_ENV"
+          echo "VM_SSH_PORT=${VM_SSH_PORT:-22}" >> "$GITHUB_ENV"
+
+      - name: Upload application
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          rsync -az \
+            -e "ssh -i ~/.ssh/farevice_vm -p $VM_SSH_PORT -o StrictHostKeyChecking=accept-new" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='data/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            ./ "$VM_USER@$VM_HOST:/var/www/farevice/"
+
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/farevice_vm -p $VM_SSH_PORT -o StrictHostKeyChecking=accept-new" \
+            dist/ "$VM_USER@$VM_HOST:/var/www/farevice/dist/"
+
+      - name: Update Brevo key
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [[ -z "$BREVO_API_KEY" ]]; then
+            echo "BREVO_API_KEY not set; keeping the existing VM value."
+            exit 0
+          fi
+          printf '%s' "$BREVO_API_KEY" > /tmp/farevice_brevo_key
+          chmod 600 /tmp/farevice_brevo_key
+          scp \
+            -P "$VM_SSH_PORT" \
+            -i ~/.ssh/farevice_vm \
+            -o StrictHostKeyChecking=accept-new \
+            /tmp/farevice_brevo_key \
+            "$VM_USER@$VM_HOST:/tmp/farevice_brevo_key"
+
+      - name: Install and restart Farevice
+        env:
+          VM_USER: ${{ secrets.VM_USER }}
+          HAS_BREVO_KEY: ${{ secrets.BREVO_API_KEY != '' }}
         run: |
           ssh \
             -p "$VM_SSH_PORT" \
             -i ~/.ssh/farevice_vm \
-            -o BatchMode=yes \
-            -o StrictHostKeyChecking=yes \
+            -o StrictHostKeyChecking=accept-new \
             "$VM_USER@$VM_HOST" \
-            "curl --fail --silent --show-error http://127.0.0.1:3107/api/health"
+            "HAS_BREVO_KEY=$HAS_BREVO_KEY bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/farevice
+
+          if [[ ! -f .env ]]; then
+            cp .env.example .env
+          fi
+
+          if ! grep -q '^SESSION_SECRET=.' .env; then
+            SESSION_SECRET="$(openssl rand -hex 32)"
+            sed -i "/^SESSION_SECRET=/c\\SESSION_SECRET=$SESSION_SECRET" .env
+          fi
+
+          if [[ "$HAS_BREVO_KEY" == "true" && -f /tmp/farevice_brevo_key ]]; then
+            BREVO_API_KEY="$(cat /tmp/farevice_brevo_key)"
+            sed -i "/^BREVO_API_KEY=/c\\BREVO_API_KEY=$BREVO_API_KEY" .env
+            rm -f /tmp/farevice_brevo_key
+          fi
+
+          chmod 0640 .env
+          chgrp farevice .env
+          npm ci
+          npm run build
+
+          sudo -n systemctl restart farevice
+          sudo -n systemctl --quiet is-active farevice
+          curl --fail --silent --show-error http://127.0.0.1:3107/api/health
+          REMOTE
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/farevice_vm /tmp/farevice_brevo_key

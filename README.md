@@ -34,7 +34,7 @@ sudo certbot --nginx -d farevice.com -d www.farevice.com
 
 The workflow in `.github/workflows/deploy.yml` builds on every push to `main` and deploys to the VM through SSH.
 
-Create a GitHub `production` environment and add these secrets:
+Add these GitHub Actions secrets:
 
 | Secret | Required | Purpose |
 | --- | --- | --- |
@@ -42,13 +42,11 @@ Create a GitHub `production` environment and add these secrets:
 | `VM_USER` | Yes | SSH deployment user passed to the provisioning script |
 | `VM_SSH_PORT` | No | SSH port; defaults to `22` |
 | `VM_SSH_KEY` | Yes | Private key for the deployment user |
-| `BREVO_API_KEY` | Yes | Brevo transactional email and contacts API key |
-| `SESSION_SECRET` | Yes | Long random admin-session signing secret |
-| `ADMIN_PASSWORD_HASH` | Yes | Output from `npm run hash-password` |
-| `ADMIN_EMAIL` | No | Admin login; defaults to `admin@farevice.com` |
-| `BREVO_NEWSLETTER_LIST_ID` | No | Brevo contact list ID |
+| `BREVO_API_KEY` | No | Brevo API key; deployment adds it to the VM `.env` when provided |
 
-The deploy user must have permission to restart `farevice` and reload Nginx without an interactive password. Rerun the provisioning script after repository updates to install that restricted sudoers policy.
+The existing VM `.env` is preserved during deployment. If it has no session secret, deployment generates one. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` directly on the VM when configuring admin access.
+
+The deploy user must have permission to restart `farevice` without an interactive password. Rerun the provisioning script after repository updates to install that restricted sudoers policy.
 
 ## Required production environment
 
