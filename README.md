@@ -46,7 +46,13 @@ Add these GitHub Actions secrets:
 
 The existing VM `.env` is preserved during deployment. If it has no session secret, deployment generates one. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` directly on the VM when configuring admin access.
 
-The deploy user must have permission to restart `farevice` without an interactive password. Rerun the provisioning script after repository updates to install that restricted sudoers policy.
+PM2 must be installed for the deployment user:
+
+```bash
+npm install -g pm2
+pm2 startup
+pm2 save
+```
 
 ## Required production environment
 
