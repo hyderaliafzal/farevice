@@ -66,6 +66,8 @@ textarea { resize: vertical; min-height: 150px; line-height: 1.6; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 35px; padding: 25px 0; border-bottom: 1px solid var(--line); }
 .detail-grid span { display: block; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-size: 8px; margin-bottom: 6px; }
 .detail-grid strong { font-size: 13px; }
+.detail-message { grid-column: 1 / -1; }
+.detail-message p { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
 .delivery-warning { display: flex; justify-content: space-between; align-items: center; gap: 15px; color: #934332; background: #fff0e9; padding: 12px 15px; font-size: 11px; margin: 20px 0 0; }
 .delivery-warning button { border: 0; background: transparent; color: inherit; text-decoration: underline; font-size: 10px; }
 .reply-history { margin-top: 26px; }

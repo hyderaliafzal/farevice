@@ -50,6 +50,14 @@ function requiredText(value, label, maxLength = 200) {
   return normalized;
 }
 
+function optionalText(value, label, maxLength) {
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string') throw new Error(`${label} is invalid`);
+  const normalized = value.trim();
+  if (normalized.length > maxLength) throw new Error(`${label} is too long`);
+  return normalized;
+}
+
 function requiredEmail(value) {
   const email = requiredText(value, 'Email', 254).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('A valid email address is required');
@@ -78,6 +86,7 @@ app.post('/api/inquiries', publicLimiter, asyncRoute(async (req, res) => {
     date: typeof req.body.date === 'string' ? req.body.date.slice(0, 10) : '',
     travelers: requiredText(req.body.travelers, 'Number of travelers', 40),
     budget: requiredText(req.body.budget, 'Budget', 80),
+    message: optionalText(req.body.message, 'Message', 2000),
   });
 
   let notification = 'sent';
@@ -167,7 +176,7 @@ app.get('/admin', (_req, res) => res.redirect('/admin.html'));
 
 app.use((error, req, res, _next) => {
   console.error(`[${req.method} ${req.path}]`, error);
-  const clientError = /^(Name|Email|Destination|Number of travelers|Budget|Password|Reply|A valid email)/.test(error.message);
+  const clientError = /^(Name|Email|Destination|Number of travelers|Budget|Message|Password|Reply|A valid email)/.test(error.message);
   res.status(clientError ? 400 : 500).json({
     error: clientError ? error.message : 'The server could not complete this request.',
   });

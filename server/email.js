@@ -53,7 +53,8 @@ export async function sendInquiryNotification(inquiry) {
     ['Travelers', inquiry.travelers],
     ['Budget per person', inquiry.budget],
   ];
-  const rows = details.map(([label, value]) => `<tr><td><strong>${escapeHtml(label)}</strong></td><td>${escapeHtml(value)}</td></tr>`).join('');
+  if (inquiry.message) details.push(['Message', inquiry.message]);
+  const rows = details.map(([label, value]) => `<tr><td><strong>${escapeHtml(label)}</strong></td><td style="white-space:pre-wrap">${escapeHtml(value)}</td></tr>`).join('');
 
   return brevoRequest(brevoEndpoint, {
     sender: sender(),

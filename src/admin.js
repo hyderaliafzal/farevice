@@ -84,6 +84,7 @@ function renderDetail() {
       <div><span>Budget per person</span><strong>${escapeHtml(inquiry.budget)}</strong></div>
       <div><span>Received</span><strong>${formatDate(inquiry.createdAt)}</strong></div>
       <div><span>Support email</span><strong>${inquiry.notification === 'sent' ? 'Delivered to Brevo' : inquiry.notification}</strong></div>
+      ${inquiry.message ? `<div class="detail-message"><span>Customer message</span><p>${escapeHtml(inquiry.message)}</p></div>` : ''}
     </div>
     <section class="reply-history">
       <h3>Reply history</h3>
