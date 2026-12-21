@@ -11,7 +11,7 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         PORT: 3107,
-        DATA_DIR: '/var/lib/farevice',
+        DATA_DIR: '/var/www/farevice/data',
       },
     },
   ],

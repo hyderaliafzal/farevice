@@ -97,6 +97,8 @@ jobs:
             "HAS_BREVO_KEY=$HAS_BREVO_KEY bash -s" <<'REMOTE'
           set -euo pipefail
           cd /var/www/farevice
+          mkdir -p data
+          chmod 0750 data
 
           if [[ ! -f .env ]]; then
             cp .env.example .env

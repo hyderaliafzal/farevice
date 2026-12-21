@@ -30,6 +30,8 @@ Fill in `/var/www/farevice/.env` before starting the service. The GitHub Actions
 sudo certbot --nginx -d farevice.com -d www.farevice.com
 ```
 
+Choose the redirect option in Certbot when prompted. It creates the Farevice-specific HTTPS block and redirects `http://farevice.com` to `https://farevice.com`; other Nginx sites remain unchanged.
+
 ## GitHub Actions deployment
 
 The workflow in `.github/workflows/deploy.yml` builds on every push to `main` and deploys to the VM through SSH.
@@ -66,7 +68,7 @@ pm2 save
 - `APP_URL`: public site URL used in support notifications
 - `BREVO_NEWSLETTER_LIST_ID`: optional Brevo contact list ID
 
-Inquiries and subscriber emails are stored in `data/inquiries.json`. Mount `DATA_DIR` to persistent VM storage or configure a backup job. The data directory is excluded from Git.
+Inquiries and subscriber emails are stored in `data/inquiries.json`. The production PM2 process uses `/var/www/farevice/data`, owned by the SSH deployment user. The data directory is excluded from Git and preserved by deployments; back it up regularly.
 
 When a traveler submits an inquiry, it is saved and forwarded to support@farevice.com through Brevo. Admin replies are sent from the verified Brevo sender, with support@farevice.com as Reply-To, and saved in the inquiry history.
 
