@@ -16,7 +16,15 @@ const port = Number(process.env.PORT) || 3000;
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: production ? undefined : false }));
+app.use(helmet({
+  contentSecurityPolicy: production
+    ? {
+        directives: {
+          imgSrc: ["'self'", 'data:', 'https://images.unsplash.com'],
+        },
+      }
+    : false,
+}));
 app.use(express.json({ limit: '32kb' }));
 app.use(cookieParser());
 
