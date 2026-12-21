@@ -62,7 +62,7 @@ pm2 save
 - `ADMIN_EMAIL`: dashboard login email
 - `ADMIN_PASSWORD_HASH`: generate with `npm run hash-password`
 - `BREVO_API_KEY`: server-side Brevo API key
-- `BREVO_SENDER_EMAIL`: a sender verified in Brevo, such as `support@farevice.com`
+- `BREVO_SENDER_EMAIL`: a sender verified in Brevo, such as `hello@farevice.com`
 - `INQUIRY_NOTIFICATION_EMAIL`: the internal notification inbox
 - `SUPPORT_EMAIL`: the address used as Reply-To on customer responses
 - `APP_URL`: public site URL used in support notifications
@@ -70,7 +70,7 @@ pm2 save
 
 Inquiries and subscriber emails are stored in `data/inquiries.json`. The production PM2 process uses `/var/www/farevice/data`, owned by the SSH deployment user. The data directory is excluded from Git and preserved by deployments; back it up regularly.
 
-When a traveler submits an inquiry, it is saved and forwarded to support@farevice.com through Brevo. Admin replies are sent from the verified Brevo sender, with support@farevice.com as Reply-To, and saved in the inquiry history.
+When a traveler submits an inquiry, it is saved and forwarded to hello@farevice.com through Brevo. Admin replies are sent from the verified Brevo sender, with hello@farevice.com as Reply-To, and saved in the inquiry history.
 
 ## Before launch
 

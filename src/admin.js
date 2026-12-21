@@ -76,14 +76,14 @@ function renderDetail() {
         </select>
       </div>
     </div>
-    ${inquiry.notification === 'failed' ? '<div class="delivery-warning"><span>Support notification failed. Please retry delivery.</span><button id="retry-notification">Retry email</button></div>' : ''}
+    ${inquiry.notification === 'failed' ? '<div class="delivery-warning"><span>Team notification failed. Please retry delivery.</span><button id="retry-notification">Retry email</button></div>' : ''}
     <div class="detail-grid">
       <div><span>Destination</span><strong>${escapeHtml(inquiry.destination)}</strong></div>
       <div><span>Travel date</span><strong>${escapeHtml(inquiry.date || 'Flexible / not specified')}</strong></div>
       <div><span>Travelers</span><strong>${escapeHtml(inquiry.travelers)}</strong></div>
       <div><span>Budget per person</span><strong>${escapeHtml(inquiry.budget)}</strong></div>
       <div><span>Received</span><strong>${formatDate(inquiry.createdAt)}</strong></div>
-      <div><span>Support email</span><strong>${inquiry.notification === 'sent' ? 'Delivered to Brevo' : inquiry.notification}</strong></div>
+      <div><span>Team email</span><strong>${inquiry.notification === 'sent' ? 'Delivered to Brevo' : inquiry.notification}</strong></div>
       ${inquiry.message ? `<div class="detail-message"><span>Customer message</span><p>${escapeHtml(inquiry.message)}</p></div>` : ''}
     </div>
     <section class="reply-history">

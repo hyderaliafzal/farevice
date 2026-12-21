@@ -37,12 +37,12 @@ async function brevoRequest(url, payload) {
 function sender() {
   return {
     name: process.env.BREVO_SENDER_NAME || 'Farevice',
-    email: process.env.BREVO_SENDER_EMAIL || 'support@farevice.com',
+    email: process.env.BREVO_SENDER_EMAIL || 'hello@farevice.com',
   };
 }
 
 export async function sendInquiryNotification(inquiry) {
-  const supportEmail = process.env.INQUIRY_NOTIFICATION_EMAIL || 'support@farevice.com';
+  const supportEmail = process.env.INQUIRY_NOTIFICATION_EMAIL || 'hello@farevice.com';
   const appUrl = process.env.APP_URL || 'https://farevice.com';
   const details = [
     ['Reference', inquiry.id],
@@ -58,7 +58,7 @@ export async function sendInquiryNotification(inquiry) {
 
   return brevoRequest(brevoEndpoint, {
     sender: sender(),
-    to: [{ email: supportEmail, name: 'Farevice Support' }],
+    to: [{ email: supportEmail, name: 'Farevice Travel Team' }],
     replyTo: { email: inquiry.email, name: inquiry.name },
     subject: `New Farevice trip inquiry from ${inquiry.name}`,
     htmlContent: `<h2>New travel inquiry</h2><table cellpadding="6">${rows}</table><p><a href="${escapeHtml(appUrl)}/admin">Open in Farevice Admin</a></p>`,
@@ -70,10 +70,10 @@ export async function sendInquiryReply(inquiry, message) {
   return brevoRequest(brevoEndpoint, {
     sender: sender(),
     to: [{ email: inquiry.email, name: inquiry.name }],
-    replyTo: { email: process.env.SUPPORT_EMAIL || 'support@farevice.com', name: 'Farevice Support' },
+    replyTo: { email: process.env.SUPPORT_EMAIL || 'hello@farevice.com', name: 'Farevice Travel Team' },
     subject: `Re: Your Farevice travel inquiry`,
-    htmlContent: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#153b38"><p>${escapeHtml(message).replaceAll('\n', '<br>')}</p><p>Warm regards,<br><strong>Farevice Travel Team</strong><br>${escapeHtml(process.env.SUPPORT_EMAIL || 'support@farevice.com')}</p></div>`,
-    textContent: `${message}\n\nWarm regards,\nFarevice Travel Team\n${process.env.SUPPORT_EMAIL || 'support@farevice.com'}`,
+    htmlContent: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#153b38"><p>${escapeHtml(message).replaceAll('\n', '<br>')}</p><p>Warm regards,<br><strong>Farevice Travel Team</strong><br>${escapeHtml(process.env.SUPPORT_EMAIL || 'hello@farevice.com')}</p></div>`,
+    textContent: `${message}\n\nWarm regards,\nFarevice Travel Team\n${process.env.SUPPORT_EMAIL || 'hello@farevice.com'}`,
     headers: {
       'X-Farevice-Inquiry-ID': inquiry.id,
     },

@@ -109,6 +109,12 @@ jobs:
             sed -i "/^SESSION_SECRET=/c\\SESSION_SECRET=$SESSION_SECRET" .env
           fi
 
+          sed -i \
+            -e 's/^BREVO_SENDER_EMAIL=support@farevice\.com$/BREVO_SENDER_EMAIL=hello@farevice.com/' \
+            -e 's/^SUPPORT_EMAIL=support@farevice\.com$/SUPPORT_EMAIL=hello@farevice.com/' \
+            -e 's/^INQUIRY_NOTIFICATION_EMAIL=support@farevice\.com$/INQUIRY_NOTIFICATION_EMAIL=hello@farevice.com/' \
+            .env
+
           if [[ "$HAS_BREVO_KEY" == "true" && -f /tmp/farevice_brevo_key ]]; then
             BREVO_API_KEY="$(cat /tmp/farevice_brevo_key)"
             sed -i "/^BREVO_API_KEY=/c\\BREVO_API_KEY=$BREVO_API_KEY" .env

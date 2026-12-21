@@ -94,7 +94,7 @@ app.post('/api/inquiries', publicLimiter, asyncRoute(async (req, res) => {
     await sendInquiryNotification(inquiry);
   } catch (error) {
     notification = 'failed';
-    console.error('Unable to forward inquiry to support:', error.message);
+    console.error('Unable to forward inquiry to the travel team:', error.message);
   }
   await updateNotification(inquiry.id, notification);
   res.status(202).json({ id: inquiry.id, accepted: true, notification });

@@ -106,9 +106,9 @@ ADMIN_EMAIL=admin@farevice.com
 ADMIN_PASSWORD_HASH=
 BREVO_API_KEY=
 BREVO_SENDER_NAME=Farevice
-BREVO_SENDER_EMAIL=support@farevice.com
-SUPPORT_EMAIL=support@farevice.com
-INQUIRY_NOTIFICATION_EMAIL=support@farevice.com
+BREVO_SENDER_EMAIL=hello@farevice.com
+SUPPORT_EMAIL=hello@farevice.com
+INQUIRY_NOTIFICATION_EMAIL=hello@farevice.com
 BREVO_NEWSLETTER_LIST_ID=
 EOF
   chown "${DEPLOY_USER}:${SERVICE_USER}" "${APP_DIR}/.env"
